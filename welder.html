@@ -1,0 +1,939 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KRR Engineering Pvt Ltd — Welder Job Card System</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'sans-serif'], mono: ['JetBrains Mono', 'monospace'] }
+                }
+            }
+        }
+    </script>
+
+    <!-- Custom styles -->
+    <link rel="stylesheet" href="welder.css">
+    <script src="welder.js"></script>
+</head>
+<body class="bg-slate-100 text-slate-800 font-sans min-h-screen flex flex-col">
+
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Header -->
+    <header class="weld-header-bg text-white shadow-xl no-print sticky top-0 z-40">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 relative z-10">
+            <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+                <div class="flex items-center gap-3.5">
+                    <div class="arc-badge text-slate-950 p-2.5 rounded-2xl flex items-center justify-center">
+                        <svg class="w-8 h-8" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M29 5L14 20" stroke="#0f172a" stroke-width="3.5" stroke-linecap="round"/>
+                            <path d="M26 8L16 18" stroke="#fef08a" stroke-width="1.5" stroke-linecap="round"/>
+                            <circle cx="11.5" cy="22.5" r="3.5" fill="#38bdf8"/>
+                            <circle cx="11.5" cy="22.5" r="1.8" fill="#ffffff"/>
+                            <path d="M6 21L3 20M8 27L6 30M15 27L17 30M6 25L2 27" stroke="#fef08a" stroke-width="1.8" stroke-linecap="round"/>
+                            <path d="M4 32H32" stroke="#0f172a" stroke-width="3" stroke-linecap="round"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <h1 class="text-lg sm:text-xl font-black tracking-tight text-white">KRR ENGINEERING PVT LTD</h1>
+                            <span class="bg-sky-500/20 text-sky-300 border border-sky-400/40 text-[11px] font-extrabold px-2.5 py-0.5 rounded-full tracking-wider">ARC-LOG PRO</span>
+                        </div>
+                        <p class="text-xs sm:text-sm text-slate-300 font-medium">JOB CARD FOR WELDERS — INDUSTRIAL QC & PRODUCTION SYSTEM</p>
+                    </div>
+                </div>
+                <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+                    <label class="weld-btn cursor-pointer bg-slate-800/80 hover:bg-slate-700 text-slate-100 border border-slate-600 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold flex items-center gap-2 shadow-sm">
+                        <i class="fa-solid fa-file-import text-amber-400"></i>
+                        <span>Import Excel</span>
+                        <input type="file" id="excel-import-input" accept=".xlsx,.xls" class="hidden" onchange="handleExcelImport(event)">
+                    </label>
+                    <button onclick="exportToExcel('all')" class="weld-btn bg-gradient-to-br from-emerald-500 to-emerald-700 text-white px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 shadow-md">
+                        <i class="fa-solid fa-file-excel text-base"></i>
+                        <span>Download Styled Excel (.xlsx)</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <nav class="nav-wrap">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="flex overflow-x-auto space-x-1 sm:space-x-2 py-2" role="tablist">
+                    <button onclick="switchPage('dashboard')" id="nav-dashboard" class="nav-tab weld-btn flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold whitespace-nowrap transition bg-amber-500 text-slate-900 shadow">
+                        <i class="fa-solid fa-chart-pie"></i><span>Dashboard</span>
+                    </button>
+                    <button onclick="switchPage('entry')" id="nav-entry" class="nav-tab weld-btn flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap transition text-slate-300 hover:bg-slate-700 hover:text-white">
+                        <i class="fa-solid fa-plus-circle"></i><span>Job Card Entry</span>
+                    </button>
+                    <button onclick="switchPage('history')" id="nav-history" class="nav-tab weld-btn flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap transition text-slate-300 hover:bg-slate-700 hover:text-white">
+                        <i class="fa-solid fa-table-list"></i><span>Job Card History</span>
+                        <span id="nav-history-badge" class="bg-slate-700 text-amber-400 text-xs font-mono px-2 py-0.5 rounded-full">0</span>
+                    </button>
+                    <button onclick="switchPage('reports')" id="nav-reports" class="nav-tab weld-btn flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap transition text-slate-300 hover:bg-slate-700 hover:text-white">
+                        <i class="fa-solid fa-file-invoice"></i><span>Reports & Print</span>
+                    </button>
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+        <!-- ==================== PAGE 1: DASHBOARD ==================== -->
+        <section id="page-dashboard" class="page-section space-y-6">
+
+            <!-- Hero -->
+            <div class="dash-hero">
+                <div class="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-6">
+                    <div>
+                        <span class="hero-chip"><span class="hero-dot"></span> Live Production Overview</span>
+                        <h2 class="text-2xl sm:text-3xl font-black tracking-tight mt-3">Welding Operations <span class="text-amber-400">Dashboard</span></h2>
+                        <p class="text-sm text-slate-300 mt-1.5 font-medium" id="hero-date">—</p>
+                        <div class="mt-4 flex flex-wrap items-center gap-3">
+                            <div class="flex items-center gap-2 text-xs font-bold text-slate-300 uppercase tracking-wider"><i class="fa-solid fa-user-gear text-amber-400"></i> Show Welder</div>
+                            <select id="dash-welder" onchange="renderDashboard()" class="hero-select">
+                                <option value="">All Welders</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="flex flex-wrap gap-3">
+                        <div class="hero-mini"><div class="lbl">Welders</div><div class="val text-sky-300" id="hero-welders">0</div></div>
+                        <div class="hero-mini"><div class="lbl">Work Orders</div><div class="val text-amber-300" id="hero-wos">0</div></div>
+                        <div class="hero-mini"><div class="lbl">RT Pass Rate</div><div class="val text-emerald-300" id="hero-passrate">0%</div></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- KPIs -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+                <div class="kpi-card kpi-slate">
+                    <div class="flex items-start justify-between">
+                        <p class="kpi-label">Total Job Entries</p>
+                        <div class="kpi-icon"><i class="fa-solid fa-clipboard-list"></i></div>
+                    </div>
+                    <p id="kpi-total-jobs" class="kpi-value">0</p>
+                    <p class="kpi-sub">Logged weld joints</p>
+                </div>
+                <div class="kpi-card kpi-blue">
+                    <div class="flex items-start justify-between">
+                        <p class="kpi-label">Total QTY</p>
+                        <div class="kpi-icon"><i class="fa-solid fa-cubes"></i></div>
+                    </div>
+                    <p id="kpi-total-qty" class="kpi-value">0</p>
+                    <p class="kpi-sub">Sum of quantity</p>
+                </div>
+                <div class="kpi-card kpi-green">
+                    <div class="flex items-start justify-between">
+                        <p class="kpi-label">Running Length</p>
+                        <div class="kpi-icon"><i class="fa-solid fa-ruler-horizontal"></i></div>
+                    </div>
+                    <p id="kpi-total-length" class="kpi-value">0.00</p>
+                    <p class="kpi-sub">(ID + THK × 2) × π × Passes</p>
+                </div>
+                <div class="kpi-card kpi-amber">
+                    <div class="flex items-start justify-between">
+                        <p class="kpi-label">Avg Thickness</p>
+                        <div class="kpi-icon"><i class="fa-solid fa-layer-group"></i></div>
+                    </div>
+                    <p id="kpi-avg-thk" class="kpi-value">0.0</p>
+                    <p class="kpi-sub">Plate / Pipe wall (mm)</p>
+                </div>
+                <div class="kpi-card kpi-indigo">
+                    <div class="flex items-start justify-between">
+                        <p class="kpi-label">Weld Passes</p>
+                        <div class="kpi-icon"><i class="fa-solid fa-fire-flame-curved"></i></div>
+                    </div>
+                    <p id="kpi-total-passes" class="kpi-value">0</p>
+                    <p class="kpi-sub">Cumulative passes</p>
+                </div>
+            </div>
+
+            <!-- RT status strip -->
+            <div class="rt-strip" id="rt-strip">
+                <div class="rt-tile"><div class="dot bg-emerald-100 text-emerald-600"><i class="fa-solid fa-circle-check"></i></div><div><div class="n" id="rt-pass">0</div><div class="t">RT Pass</div></div></div>
+                <div class="rt-tile"><div class="dot bg-red-100 text-red-600"><i class="fa-solid fa-circle-xmark"></i></div><div><div class="n" id="rt-fail">0</div><div class="t">RT Fail</div></div></div>
+                <div class="rt-tile"><div class="dot bg-orange-100 text-orange-600"><i class="fa-solid fa-screwdriver-wrench"></i></div><div><div class="n" id="rt-repair">0</div><div class="t">Repair</div></div></div>
+                <div class="rt-tile"><div class="dot bg-yellow-100 text-yellow-600"><i class="fa-solid fa-hourglass-half"></i></div><div><div class="n" id="rt-pending">0</div><div class="t">Pending</div></div></div>
+                <div class="rt-tile"><div class="dot bg-slate-200 text-slate-600"><i class="fa-solid fa-ban"></i></div><div><div class="n" id="rt-nr">0</div><div class="t">Not Required</div></div></div>
+            </div>
+
+            <!-- Charts -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div class="chart-card">
+                    <div class="chart-head">
+                        <div class="ci bg-gradient-to-br from-emerald-400 to-emerald-600"><i class="fa-solid fa-user-gear"></i></div>
+                        <div><h3>Running Length by Welder</h3><p>Total mm welded per person</p></div>
+                    </div>
+                    <div class="relative flex-grow min-h-[250px]"><canvas id="chart-welder"></canvas></div>
+                </div>
+                <div class="chart-card">
+                    <div class="chart-head">
+                        <div class="ci bg-gradient-to-br from-amber-400 to-orange-600"><i class="fa-solid fa-fire"></i></div>
+                        <div><h3>Running Length by Process</h3><p>GTAW · SMAW · GMAW …</p></div>
+                    </div>
+                    <div class="relative flex-grow min-h-[250px]"><canvas id="chart-process"></canvas></div>
+                </div>
+                <div class="chart-card">
+                    <div class="chart-head">
+                        <div class="ci bg-gradient-to-br from-indigo-400 to-indigo-600"><i class="fa-solid fa-code-branch"></i></div>
+                        <div><h3>Joint No Distribution</h3><p>Share of QTY by joint type</p></div>
+                    </div>
+                    <div class="relative flex-grow min-h-[250px]"><canvas id="chart-joint"></canvas></div>
+                </div>
+            </div>
+
+            <!-- Recent table -->
+            <div class="panel">
+                <div class="panel-head flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                    <div>
+                        <h3 class="text-base font-extrabold text-slate-800">Recent Welder Job Card Entries</h3>
+                        <p class="text-xs text-slate-500">Latest logged joints with automatic Running Length calculation</p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button onclick="switchPage('entry')" class="weld-btn bg-amber-500 hover:bg-amber-400 text-slate-900 font-extrabold text-xs px-3.5 py-2 rounded-xl">+ Add New Entry</button>
+                        <button onclick="switchPage('history')" class="weld-btn bg-slate-800 hover:bg-slate-700 text-white font-semibold text-xs px-3.5 py-2 rounded-xl">View All History</button>
+                    </div>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="pro-table w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-100 text-slate-600 text-xs uppercase tracking-wider border-b border-slate-200">
+                                <th class="py-3 px-4 font-bold bg-slate-100">Date</th>
+                                <th class="py-3 px-4 font-bold bg-slate-100">Welder Name</th>
+                                <th class="py-3 px-4 font-bold bg-slate-100">Welder No</th>
+                                <th class="py-3 px-4 font-bold bg-slate-100">WO MSN No</th>
+                                <th class="py-3 px-4 font-bold bg-slate-100">Material Grade</th>
+                                <th class="py-3 px-4 font-bold bg-slate-100">Joint No</th>
+                                <th class="py-3 px-4 font-bold bg-slate-100">Process</th>
+                                <th class="py-3 px-4 font-bold text-right bg-slate-100">ID</th>
+                                <th class="py-3 px-4 font-bold text-right bg-slate-100">THK</th>
+                                <th class="py-3 px-4 font-bold text-center bg-slate-100">QTY</th>
+                                <th class="py-3 px-4 font-bold text-center bg-slate-100">Passes</th>
+                                <th class="py-3 px-4 font-bold text-right bg-emerald-50 text-emerald-800">Running Length</th>
+                                <th class="py-3 px-4 font-bold text-center bg-amber-50 text-amber-800">Gallon</th>
+                                <th class="py-3 px-4 font-bold bg-slate-100">Pro.Engg</th>
+                                <th class="py-3 px-4 font-bold bg-slate-100">QC.Weld Engg</th>
+                            </tr>
+                        </thead>
+                        <tbody id="dashboard-recent-tbody" class="divide-y divide-slate-200 text-sm"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== PAGE 2: JOB CARD ENTRY ==================== -->
+        <section id="page-entry" class="page-section hidden space-y-6">
+            <div class="panel">
+                <div class="form-hero text-white px-6 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                    <div>
+                        <h2 class="text-lg font-bold flex items-center gap-2">
+                            <i class="fa-solid fa-pen-to-square text-amber-400"></i>
+                            <span id="form-mode-title">New Welder Job Card Entry</span>
+                        </h2>
+                        <p class="text-xs text-slate-300">Welder name & number are saved with every entry. Running length calculates automatically.</p>
+                    </div>
+                    <span class="bg-slate-800/80 border border-slate-600 text-amber-300 font-mono text-xs px-3 py-1.5 rounded-xl">
+                        RUNNING LENGTH = (ID + THK × 2) × π × PASSES
+                    </span>
+                </div>
+
+                <form id="job-card-form" onsubmit="handleFormSubmit(event)" class="p-6 space-y-6">
+                    <input type="hidden" id="edit-entry-id" value="">
+
+                    <!-- Welder Details -->
+                    <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4">
+                        <div class="flex items-center gap-2 mb-3">
+                            <i class="fa-solid fa-user-gear text-amber-500"></i>
+                            <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-700">Welder Details</h3>
+                            <span class="text-[11px] text-slate-400">(type a new welder or pick an existing one — number fills automatically)</span>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                            <div>
+                                <label for="entry-welder-name" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">Welder Name <span class="text-red-500">*</span></label>
+                                <input type="text" id="entry-welder-name" list="welder-name-list" placeholder="e.g., SAMSHAD" required oninput="autoFillWelderNo()"
+                                    class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-bold uppercase focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 focus:outline-none">
+                                <datalist id="welder-name-list"></datalist>
+                            </div>
+                            <div>
+                                <label for="entry-welder-no" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">Welder No <span class="text-red-500">*</span></label>
+                                <input type="text" id="entry-welder-no" placeholder="e.g., KW764" required
+                                    class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-mono font-bold uppercase focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 focus:outline-none">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+                        <div>
+                            <label for="entry-date" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">Date <span class="text-red-500">*</span></label>
+                            <input type="date" id="entry-date" required class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm font-medium focus:bg-white focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 focus:outline-none">
+                        </div>
+                        <div>
+                            <label for="entry-womsn" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">WO MSN No <span class="text-red-500">*</span></label>
+                            <input type="text" id="entry-womsn" placeholder="e.g., KE1369" required class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm font-bold uppercase focus:bg-white focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 focus:outline-none">
+                        </div>
+                        <div>
+                            <label for="entry-material" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">Material Grade <span class="text-red-500">*</span></label>
+                            <select id="entry-material" onchange="toggleCustomInput('entry-material', 'custom-material-wrap')" required class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm font-semibold focus:bg-white focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 focus:outline-none">
+                                <option value="IS 2062 E250A">IS 2062 E250A</option>
+                                <option value="SA 516 Grade 70">SA 516 Grade 70</option>
+                                <option value="SS316">SS316</option>
+                                <option value="SS304">SS304</option>
+                                <option value="SA/IS 2026 E250">SA/IS 2026 E250</option>
+                                <option value="GAL">GAL</option>
+                                <option value="__CUSTOM__">+ Custom Material Grade...</option>
+                            </select>
+                            <div id="custom-material-wrap" class="hidden mt-2">
+                                <input type="text" id="entry-material-custom" placeholder="Enter custom material grade" class="w-full rounded-xl border border-amber-400 bg-amber-50/40 px-3 py-2 text-sm font-medium focus:outline-none">
+                            </div>
+                        </div>
+                        <div>
+                            <label for="entry-joint" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">Joint No <span class="text-red-500">*</span></label>
+                            <select id="entry-joint" onchange="handleJointChange()" required class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm font-semibold focus:bg-white focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 focus:outline-none">
+                                <option value="L">L</option>
+                                <option value="B1" selected>B1</option>
+                                <option value="B2">B2</option>
+                                <option value="SNP">SNP</option>
+                                <option value="PIPE">PIPE</option>
+                                <option value="GAL">GAL</option>
+                                <option value="LS">LS (Manual Length)</option>
+                                <option value="__CUSTOM__">+ Custom Joint No...</option>
+                            </select>
+                            <div id="custom-joint-wrap" class="hidden mt-2">
+                                <input type="text" id="entry-joint-custom" placeholder="Enter custom joint no" class="w-full rounded-xl border border-amber-400 bg-amber-50/40 px-3 py-2 text-sm font-medium uppercase focus:outline-none">
+                            </div>
+                        </div>
+                        <div id="ls-length-wrap" class="hidden">
+                            <label for="entry-ls-length" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">LS Length per Pass (mm) <span class="text-red-500">*</span></label>
+                            <input type="number" id="entry-ls-length" step="any" min="0" placeholder="e.g., 1000" oninput="updateLiveRunningLength()" class="w-full rounded-xl border border-amber-400 bg-amber-50/40 px-3.5 py-2.5 text-sm font-mono font-bold focus:bg-white focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 focus:outline-none">
+                        </div>
+                        <div>
+                            <label for="entry-process" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">Process <span class="text-red-500">*</span></label>
+                            <select id="entry-process" onchange="toggleCustomInput('entry-process', 'custom-process-wrap')" required class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm font-semibold focus:bg-white focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 focus:outline-none">
+                                <option value="GTAW" selected>GTAW</option>
+                                <option value="SMAW">SMAW</option>
+                                <option value="GMAW">GMAW</option>
+                                <option value="FCAW">FCAW</option>
+                                <option value="SAW">SAW</option>
+                                <option value="__CUSTOM__">+ Custom Process...</option>
+                            </select>
+                            <div id="custom-process-wrap" class="hidden mt-2">
+                                <input type="text" id="entry-process-custom" placeholder="Enter custom process" class="w-full rounded-xl border border-amber-400 bg-amber-50/40 px-3 py-2 text-sm font-medium uppercase focus:outline-none">
+                            </div>
+                        </div>
+                        <div id="id-input-wrap">
+                            <label for="entry-id" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">ID (mm) <span id="id-req-star" class="text-red-500">*</span></label>
+                            <input type="number" id="entry-id" step="any" min="0" placeholder="e.g., 390" required oninput="updateLiveRunningLength()" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm font-mono font-bold focus:bg-white focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 focus:outline-none">
+                        </div>
+                        <div>
+                            <label for="entry-thickness" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">Thickness (1 to 100 mm) <span class="text-red-500">*</span></label>
+                            <select id="entry-thickness" onchange="updateLiveRunningLength()" required class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm font-mono font-bold focus:bg-white focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 focus:outline-none"></select>
+                        </div>
+                        <div>
+                            <label for="entry-qty" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">QTY <span class="text-red-500">*</span></label>
+                            <input type="number" id="entry-qty" step="1" min="1" value="1" required class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm font-mono font-bold focus:bg-white focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 focus:outline-none">
+                        </div>
+                        <div>
+                            <label for="entry-passes" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">Weld No of Pass (1 to 10) <span class="text-red-500">*</span></label>
+                            <select id="entry-passes" onchange="updateLiveRunningLength()" required class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm font-semibold focus:bg-white focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 focus:outline-none"></select>
+                        </div>
+                    </div>
+
+                    <!-- Gallon / Tank Capacity -->
+                    <div class="gal-panel">
+                        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4 pl-2">
+                            <div class="flex items-center gap-2.5">
+                                <div class="bg-sky-600 text-white w-9 h-9 rounded-xl flex items-center justify-center shadow-md"><i class="fa-solid fa-droplet"></i></div>
+                                <div>
+                                    <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-800">Gallon / Tank Capacity</h3>
+                                    <p class="text-[11px] text-slate-500">Tap a size to select it. Tap it again to clear.</p>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Selected</span>
+                                <span class="gal-selected-pill"><i class="fa-solid fa-droplet text-sky-300 text-xs"></i><span id="gallon-selected-text">NONE</span></span>
+                            </div>
+                        </div>
+                        <input type="hidden" id="entry-gallon" value="">
+                        <div id="gallon-grid" class="gal-grid pl-2"></div>
+                        <div id="custom-gallon-wrap" class="hidden mt-4 pl-2">
+                            <label for="entry-gallon-custom" class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1.5">Custom Gallon Size</label>
+                            <input type="text" id="entry-gallon-custom" placeholder="e.g., 500G" oninput="syncCustomGallon()" class="w-full sm:w-64 rounded-xl border border-amber-400 bg-amber-50/50 px-3.5 py-2.5 text-sm font-mono font-bold uppercase focus:outline-none focus:ring-2 focus:ring-amber-500/30">
+                        </div>
+                    </div>
+
+                    <div class="bg-gradient-to-br from-emerald-50 to-white border-2 border-emerald-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                        <div class="flex items-start sm:items-center gap-3">
+                            <div class="bg-gradient-to-br from-emerald-500 to-emerald-700 text-white p-3 rounded-xl shadow-md"><i class="fa-solid fa-calculator text-lg"></i></div>
+                            <div>
+                                <div class="flex items-center gap-2 flex-wrap">
+                                    <span class="text-xs font-extrabold uppercase tracking-wider text-emerald-800">Auto-Calculated Running Length</span>
+                                    <span class="bg-emerald-200 text-emerald-900 text-[11px] font-mono font-bold px-2 py-0.5 rounded-md">= (ID + THK * 2) * π * PASSES</span>
+                                </div>
+                                <p id="formula-breakdown-text" class="text-xs text-emerald-700 font-mono mt-1">Enter ID, Thickness, and Passes to preview exact calculation...</p>
+                            </div>
+                        </div>
+                        <div class="bg-white border border-emerald-300 rounded-xl px-5 py-2.5 text-right shadow-sm">
+                            <span class="block text-[10px] font-bold uppercase text-slate-400">Running Length (mm)</span>
+                            <span id="live-running-length" class="text-2xl font-extrabold font-mono text-emerald-700">0.00</span>
+                        </div>
+                    </div>
+
+                    <!-- Time & RT Details -->
+                    <div class="bg-sky-50 border border-sky-200 rounded-2xl p-4">
+                        <div class="flex items-center gap-2 mb-3">
+                            <i class="fa-solid fa-clock text-sky-600"></i>
+                            <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-700">Time & RT (Radiography Testing) Details</h3>
+                            <span class="text-[11px] text-slate-400">(12-hour format — Hour : Minute AM/PM)</span>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-5">
+                            <div class="lg:col-span-2">
+                                <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">Start Time</label>
+                                <div id="entry-start-time" class="tp-wrap"></div>
+                            </div>
+                            <div class="lg:col-span-2">
+                                <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">End Time</label>
+                                <div id="entry-end-time" class="tp-wrap"></div>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">Duration (auto)</label>
+                                <div id="live-duration" class="w-full rounded-xl border border-sky-300 bg-white px-3.5 py-2.5 text-sm font-mono font-extrabold text-sky-700">-</div>
+                            </div>
+                            <div>
+                                <label for="entry-rt-status" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">RT Status (Overall)</label>
+                                <select id="entry-rt-status" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-semibold focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 focus:outline-none">
+                                    <option value="Pending" selected>Pending</option>
+                                    <option value="Pass">Pass</option>
+                                    <option value="Fail">Fail</option>
+                                    <option value="Repair">Repair</option>
+                                    <option value="Not Required">Not Required</option>
+                                </select>
+                            </div>
+                            <div class="lg:col-span-3">
+                                <label for="entry-rt-report" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">RT Report No</label>
+                                <input type="text" id="entry-rt-report" placeholder="e.g., RT/001" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-mono font-bold uppercase focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 focus:outline-none">
+                            </div>
+                            <div class="lg:col-span-3">
+                                <label for="entry-rt-date" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">RT Date</label>
+                                <input type="date" id="entry-rt-date" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-medium focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 focus:outline-none">
+                            </div>
+                            <div class="lg:col-span-6 sm:col-span-2 border-t border-sky-200 pt-3">
+                                <div class="text-[11px] font-extrabold uppercase tracking-wider text-sky-800 mb-2"><i class="fa-solid fa-radiation mr-1"></i>RT Rounds &mdash; result of each RT (Pass / Fail / Repair). Overall RT Status follows the latest RT filled.</div>
+                                <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                                    <div>
+                                        <label for="entry-rt1" class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1">RT1 <span class="text-slate-400 normal-case font-semibold">(1st RT)</span></label>
+                                        <select id="entry-rt1" onchange="syncRtStatus()" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-bold focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 focus:outline-none">
+                                            <option value="">- Not done -</option>
+                                            <option value="Pass">Pass</option>
+                                            <option value="Fail">Fail</option>
+                                            <option value="Repair">Repair</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label for="entry-rt2" class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1">RT2 <span class="text-slate-400 normal-case font-semibold">(after repair)</span></label>
+                                        <select id="entry-rt2" onchange="syncRtStatus()" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-bold focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 focus:outline-none">
+                                            <option value="">- Not done -</option>
+                                            <option value="Pass">Pass</option>
+                                            <option value="Fail">Fail</option>
+                                            <option value="Repair">Repair</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label for="entry-rt3" class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1">RT3 <span class="text-slate-400 normal-case font-semibold">(re-RT)</span></label>
+                                        <select id="entry-rt3" onchange="syncRtStatus()" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-bold focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 focus:outline-none">
+                                            <option value="">- Not done -</option>
+                                            <option value="Pass">Pass</option>
+                                            <option value="Fail">Fail</option>
+                                            <option value="Repair">Repair</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label for="entry-rt4" class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1">RT4 <span class="text-slate-400 normal-case font-semibold">(final re-RT)</span></label>
+                                        <select id="entry-rt4" onchange="syncRtStatus()" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-bold focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 focus:outline-none">
+                                            <option value="">- Not done -</option>
+                                            <option value="Pass">Pass</option>
+                                            <option value="Fail">Fail</option>
+                                            <option value="Repair">Repair</option>
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-5">
+                        <div>
+                            <label for="entry-pro-engg" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">Pro.Engg Name</label>
+                            <input type="text" id="entry-pro-engg" value="PRADHAP" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm font-semibold uppercase focus:bg-white focus:border-amber-500 focus:outline-none">
+                        </div>
+                        <div>
+                            <label for="entry-qc-engg" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">QC.Weld Engg</label>
+                            <input type="text" id="entry-qc-engg" value="VETHA" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm font-semibold uppercase focus:bg-white focus:border-amber-500 focus:outline-none">
+                        </div>
+                        <div>
+                            <label for="entry-remarks" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">Remarks</label>
+                            <input type="text" id="entry-remarks" placeholder="Optional inspection notes / RT / PT status" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm focus:bg-white focus:border-amber-500 focus:outline-none">
+                        </div>
+                    </div>
+
+                    <div class="pt-2 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3">
+                        <button type="button" onclick="resetForm()" class="px-4 py-2.5 rounded-xl border border-slate-300 text-slate-600 hover:bg-slate-100 text-sm font-semibold transition">Clear / Cancel Edit</button>
+                        <button type="submit" id="form-submit-btn" class="weld-btn bg-gradient-to-br from-amber-400 to-amber-500 text-slate-900 px-6 py-2.5 rounded-xl text-sm font-extrabold shadow-md transition flex items-center gap-2">
+                            <i class="fa-solid fa-floppy-disk"></i><span>Save Job Card Entry</span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="panel">
+                <div class="panel-head flex items-center justify-between">
+                    <h3 class="text-sm font-extrabold uppercase tracking-wider text-slate-700">Current Job Card Sheet Entries</h3>
+                    <button onclick="exportToExcel('all')" class="text-xs bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-3 py-1.5 rounded-lg transition"><i class="fa-solid fa-download mr-1"></i> Export Sheet</button>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="pro-table w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-100 text-slate-600 text-xs uppercase tracking-wider border-b border-slate-200">
+                                <th class="py-3 px-4 font-bold bg-slate-100">Date</th>
+                                <th class="py-3 px-4 font-bold bg-slate-100">Welder</th>
+                                <th class="py-3 px-4 font-bold bg-slate-100">WO MSN No</th>
+                                <th class="py-3 px-4 font-bold bg-slate-100">Material Grade</th>
+                                <th class="py-3 px-4 font-bold bg-slate-100">Joint No</th>
+                                <th class="py-3 px-4 font-bold bg-slate-100">Process</th>
+                                <th class="py-3 px-4 font-bold text-right bg-slate-100">ID</th>
+                                <th class="py-3 px-4 font-bold text-right bg-slate-100">THK</th>
+                                <th class="py-3 px-4 font-bold text-center bg-slate-100">QTY</th>
+                                <th class="py-3 px-4 font-bold text-center bg-slate-100">Passes</th>
+                                <th class="py-3 px-4 font-bold text-right bg-emerald-50 text-emerald-800">Running Length</th>
+                                <th class="py-3 px-4 font-bold text-center bg-amber-50 text-amber-800">Gallon</th>
+                                <th class="py-3 px-4 font-bold text-center bg-sky-50 text-sky-800">Start</th>
+                                <th class="py-3 px-4 font-bold text-center bg-sky-50 text-sky-800">End</th>
+                                <th class="py-3 px-4 font-bold text-center bg-sky-50 text-sky-800">Duration</th>
+                                <th class="py-3 px-4 font-bold text-center bg-sky-50 text-sky-800">RT Status</th>
+                                <th class="py-3 px-3 font-bold text-center bg-sky-50 text-sky-800">RT1</th>
+                                <th class="py-3 px-3 font-bold text-center bg-sky-50 text-sky-800">RT2</th>
+                                <th class="py-3 px-3 font-bold text-center bg-sky-50 text-sky-800">RT3</th>
+                                <th class="py-3 px-3 font-bold text-center bg-sky-50 text-sky-800">RT4</th>
+                                <th class="py-3 px-4 font-bold text-center bg-slate-100">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="entry-live-tbody" class="divide-y divide-slate-200 text-sm"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== PAGE 3: JOB CARD HISTORY ==================== -->
+        <section id="page-history" class="page-section hidden space-y-6">
+            <div class="panel p-5 space-y-4">
+                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-slate-100 pb-3">
+                    <div class="flex items-center gap-2">
+                        <i class="fa-solid fa-filter text-amber-500"></i>
+                        <h2 class="text-base font-extrabold text-slate-800">Filter & Search Job Card Records</h2>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button onclick="clearAllFilters()" class="text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold px-3 py-1.5 rounded-lg transition"><i class="fa-solid fa-rotate-left mr-1"></i> Reset Filters</button>
+                        <button onclick="resetToSampleData()" class="text-xs bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 font-semibold px-3 py-1.5 rounded-lg transition">Restore Default Sample</button>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
+                    <div class="lg:col-span-2">
+                        <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Search Welder / WO / Engineer / Remarks / RT Report / Gallon</label>
+                        <div class="relative">
+                            <i class="fa-solid fa-magnifying-glass absolute left-3 top-3 text-slate-400 text-xs"></i>
+                            <input type="text" id="filter-search" oninput="renderHistoryTable()" placeholder="Search SAMSHAD, KE1369, 60G..."
+                                class="w-full pl-8 pr-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs font-medium focus:bg-white focus:border-amber-500 focus:outline-none">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Welder (Name / No)</label>
+                        <select id="filter-welder" onchange="renderHistoryTable()" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs font-semibold focus:bg-white focus:border-amber-500 focus:outline-none">
+                            <option value="">All Welders</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Thickness (1 - 100)</label>
+                        <select id="filter-thickness" onchange="renderHistoryTable()" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs font-semibold focus:bg-white focus:border-amber-500 focus:outline-none">
+                            <option value="">All Thickness</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Material Grade</label>
+                        <select id="filter-material" onchange="renderHistoryTable()" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs font-semibold focus:bg-white focus:border-amber-500 focus:outline-none">
+                            <option value="">All Material Grades</option>
+                            <option value="IS 2062 E250A">IS 2062 E250A</option>
+                            <option value="SA 516 Grade 70">SA 516 Grade 70</option>
+                            <option value="SS316">SS316</option>
+                            <option value="SS304">SS304</option>
+                            <option value="GAL">GAL</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Joint No</label>
+                        <select id="filter-joint" onchange="renderHistoryTable()" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs font-semibold focus:bg-white focus:border-amber-500 focus:outline-none">
+                            <option value="">All Joint Nos</option>
+                            <option value="B1">B1</option>
+                            <option value="B2">B2</option>
+                            <option value="SNP">SNP</option>
+                            <option value="PIPE">PIPE</option>
+                            <option value="LS">LS</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-7 gap-3 pt-1">
+                    <div>
+                        <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Process</label>
+                        <select id="filter-process" onchange="renderHistoryTable()" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs font-semibold focus:bg-white focus:border-amber-500 focus:outline-none">
+                            <option value="">All Processes</option>
+                            <option value="GTAW">GTAW</option>
+                            <option value="SMAW">SMAW</option>
+                            <option value="GMAW">GMAW</option>
+                            <option value="FCAW">FCAW</option>
+                            <option value="SAW">SAW</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Weld No of Pass (1-10)</label>
+                        <select id="filter-passes" onchange="renderHistoryTable()" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs font-semibold focus:bg-white focus:border-amber-500 focus:outline-none">
+                            <option value="">All Passes</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Gallon</label>
+                        <select id="filter-gallon" onchange="renderHistoryTable()" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs font-semibold focus:bg-white focus:border-amber-500 focus:outline-none">
+                            <option value="">All Gallons</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">RT Status</label>
+                        <select id="filter-rt" onchange="renderHistoryTable()" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs font-semibold focus:bg-white focus:border-amber-500 focus:outline-none">
+                            <option value="">All RT Status</option>
+                            <option value="Pending">Pending</option>
+                            <option value="Pass">Pass</option>
+                            <option value="Fail">Fail</option>
+                            <option value="Repair">Repair</option>
+                            <option value="Not Required">Not Required</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Date From</label>
+                        <input type="date" id="filter-date-from" onchange="renderHistoryTable()" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs font-medium focus:bg-white focus:border-amber-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Date To</label>
+                        <input type="date" id="filter-date-to" onchange="renderHistoryTable()" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs font-medium focus:bg-white focus:border-amber-500 focus:outline-none">
+                    </div>
+                    <div class="flex items-end justify-end">
+                        <button onclick="exportToExcel('filtered')" class="weld-btn bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl transition flex items-center gap-2">
+                            <i class="fa-solid fa-file-excel text-emerald-400"></i><span>Filtered Excel</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="panel">
+                <div class="overflow-x-auto">
+                    <table class="pro-table w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-900 text-white text-xs uppercase tracking-wider">
+                                <th class="py-3.5 px-4 font-bold">#</th>
+                                <th class="py-3.5 px-4 font-bold">Date</th>
+                                <th class="py-3.5 px-4 font-bold">Welder Name</th>
+                                <th class="py-3.5 px-4 font-bold">Welder No</th>
+                                <th class="py-3.5 px-4 font-bold">WO MSN No</th>
+                                <th class="py-3.5 px-4 font-bold">Material Grade</th>
+                                <th class="py-3.5 px-4 font-bold">Joint No</th>
+                                <th class="py-3.5 px-4 font-bold">Process</th>
+                                <th class="py-3.5 px-4 font-bold text-right">ID</th>
+                                <th class="py-3.5 px-4 font-bold text-right">Thickness</th>
+                                <th class="py-3.5 px-4 font-bold text-center">QTY</th>
+                                <th class="py-3.5 px-4 font-bold text-center">Weld No of Pass</th>
+                                <th class="py-3.5 px-4 font-bold text-right bg-emerald-900 text-emerald-200">Running Length</th>
+                                <th class="py-3.5 px-4 font-bold text-center bg-amber-700 text-amber-100">Gallon</th>
+                                <th class="py-3.5 px-4 font-bold">Pro.Engg Name</th>
+                                <th class="py-3.5 px-4 font-bold">QC.Weld Engg</th>
+                                <th class="py-3.5 px-4 font-bold">Remarks</th>
+                                <th class="py-3.5 px-4 font-bold text-center bg-sky-900 text-sky-200">Start Time</th>
+                                <th class="py-3.5 px-4 font-bold text-center bg-sky-900 text-sky-200">End Time</th>
+                                <th class="py-3.5 px-4 font-bold text-center bg-sky-900 text-sky-200">Duration</th>
+                                <th class="py-3.5 px-4 font-bold text-center bg-sky-900 text-sky-200">RT Status</th>
+                                <th class="py-3.5 px-3 font-bold text-center bg-sky-900 text-sky-200">RT1</th>
+                                <th class="py-3.5 px-3 font-bold text-center bg-sky-900 text-sky-200">RT2</th>
+                                <th class="py-3.5 px-3 font-bold text-center bg-sky-900 text-sky-200">RT3</th>
+                                <th class="py-3.5 px-3 font-bold text-center bg-sky-900 text-sky-200">RT4</th>
+                                <th class="py-3.5 px-4 font-bold text-center bg-sky-900 text-sky-200">RT Report No</th>
+                                <th class="py-3.5 px-4 font-bold text-center bg-sky-900 text-sky-200">RT Date</th>
+                                <th class="py-3.5 px-4 font-bold text-center">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="history-tbody" class="divide-y divide-slate-200 text-sm"></tbody>
+                        <tfoot class="bg-slate-100 border-t-2 border-slate-300 font-bold text-sm">
+                            <tr>
+                                <td colspan="10" class="py-3 px-4 text-right text-slate-700 uppercase text-xs tracking-wider">Filtered Totals (<span id="history-footer-count">0</span> Records):</td>
+                                <td id="history-footer-qty" class="py-3 px-4 text-center font-mono text-blue-700">0</td>
+                                <td id="history-footer-passes" class="py-3 px-4 text-center font-mono text-indigo-700">0</td>
+                                <td id="history-footer-length" class="py-3 px-4 text-right font-mono text-emerald-700 bg-emerald-50">0.00</td>
+                                <td colspan="15" class="py-3 px-4 text-xs text-slate-500 font-normal">(ID + THK × 2) × π × Passes</td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== PAGE 4: REPORTS & PRINT ==================== -->
+        <section id="page-reports" class="page-section hidden space-y-6">
+            <div class="panel p-5 space-y-4 no-print">
+                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                    <div>
+                        <h2 class="text-lg font-extrabold text-slate-800">Welder-wise Production & Quality Reports</h2>
+                        <p class="text-xs text-slate-500">Choose a welder (and month) to get that welder's own report, printable sheet and Excel file. Print uses A4 Landscape with all 26 columns.</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-3">
+                        <button onclick="window.print()" class="weld-btn bg-slate-900 hover:bg-slate-800 text-white px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-2 shadow">
+                            <i class="fa-solid fa-print text-amber-400"></i><span>Print Job Card</span>
+                        </button>
+                        <button onclick="exportToExcel('report')" class="weld-btn bg-gradient-to-br from-emerald-500 to-emerald-700 text-white px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-2 shadow">
+                            <i class="fa-solid fa-file-excel"></i><span>Download Excel (.xlsx)</span>
+                        </button>
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Welder</label>
+                        <select id="report-welder" onchange="renderReports()" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-sm font-bold focus:bg-white focus:border-amber-500 focus:outline-none">
+                            <option value="">All Welders</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Month</label>
+                        <select id="report-month" onchange="renderReports()" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-sm font-bold focus:bg-white focus:border-amber-500 focus:outline-none">
+                            <option value="">All Months</option>
+                            <option value="01">JAN</option><option value="02">FEB</option><option value="03">MAR</option>
+                            <option value="04">APR</option><option value="05">MAY</option><option value="06">JUN</option>
+                            <option value="07">JUL</option><option value="08">AUG</option><option value="09">SEP</option>
+                            <option value="10">OCT</option><option value="11">NOV</option><option value="12">DEC</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <div class="panel no-print">
+                <div class="px-5 py-3.5 bg-gradient-to-r from-slate-900 to-slate-800 text-white font-bold text-xs uppercase tracking-wider flex items-center justify-between">
+                    <span>Welder-wise QTY & Running Length Summary (selected month)</span>
+                    <i class="fa-solid fa-users-gear text-amber-400"></i>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="pro-table w-full text-left text-xs">
+                        <thead class="bg-slate-100 text-slate-600 border-b border-slate-200">
+                            <tr>
+                                <th class="py-2.5 px-4 font-bold">Welder Name</th>
+                                <th class="py-2.5 px-4 font-bold">Welder No</th>
+                                <th class="py-2.5 px-3 font-bold text-center">Joints</th>
+                                <th class="py-2.5 px-3 font-bold text-center">QTY</th>
+                                <th class="py-2.5 px-3 font-bold text-center">Passes</th>
+                                <th class="py-2.5 px-4 font-bold text-right">Run. Length</th>
+                            </tr>
+                        </thead>
+                        <tbody id="report-welder-tbody" class="divide-y divide-slate-200"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 no-print">
+                <div class="panel">
+                    <div class="px-5 py-3.5 bg-gradient-to-r from-slate-900 to-slate-800 text-white font-bold text-xs uppercase tracking-wider flex items-center justify-between">
+                        <span>Summary by Material Grade</span><i class="fa-solid fa-cubes text-amber-400"></i>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="pro-table w-full text-left text-xs">
+                            <thead class="bg-slate-100 text-slate-600 border-b border-slate-200">
+                                <tr>
+                                    <th class="py-2.5 px-4 font-bold">Material Grade</th>
+                                    <th class="py-2.5 px-2 font-bold text-center">Joints</th>
+                                    <th class="py-2.5 px-2 font-bold text-center">QTY</th>
+                                    <th class="py-2.5 px-2 font-bold text-center">Passes</th>
+                                    <th class="py-2.5 px-4 font-bold text-right">Run. Length</th>
+                                </tr>
+                            </thead>
+                            <tbody id="report-material-tbody" class="divide-y divide-slate-200"></tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="panel">
+                    <div class="px-5 py-3.5 bg-gradient-to-r from-slate-900 to-slate-800 text-white font-bold text-xs uppercase tracking-wider flex items-center justify-between">
+                        <span>Summary by Welding Process</span><i class="fa-solid fa-fire text-amber-400"></i>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="pro-table w-full text-left text-xs">
+                            <thead class="bg-slate-100 text-slate-600 border-b border-slate-200">
+                                <tr>
+                                    <th class="py-2.5 px-4 font-bold">Process</th>
+                                    <th class="py-2.5 px-2 font-bold text-center">Joints</th>
+                                    <th class="py-2.5 px-2 font-bold text-center">QTY</th>
+                                    <th class="py-2.5 px-2 font-bold text-center">Passes</th>
+                                    <th class="py-2.5 px-4 font-bold text-right">Run. Length</th>
+                                </tr>
+                            </thead>
+                            <tbody id="report-process-tbody" class="divide-y divide-slate-200"></tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="panel">
+                    <div class="px-5 py-3.5 bg-gradient-to-r from-slate-900 to-slate-800 text-white font-bold text-xs uppercase tracking-wider flex items-center justify-between">
+                        <span>Summary by Joint No</span><i class="fa-solid fa-code-branch text-amber-400"></i>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="pro-table w-full text-left text-xs">
+                            <thead class="bg-slate-100 text-slate-600 border-b border-slate-200">
+                                <tr>
+                                    <th class="py-2.5 px-4 font-bold">Joint No</th>
+                                    <th class="py-2.5 px-2 font-bold text-center">Joints</th>
+                                    <th class="py-2.5 px-2 font-bold text-center">QTY</th>
+                                    <th class="py-2.5 px-2 font-bold text-center">Passes</th>
+                                    <th class="py-2.5 px-4 font-bold text-right">Run. Length</th>
+                                </tr>
+                            </thead>
+                            <tbody id="report-joint-tbody" class="divide-y divide-slate-200"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Printable Job Card (A4 landscape) -->
+            <div id="print-area" class="bg-white rounded-2xl shadow-sm border border-slate-300 p-4">
+                <div id="print-frame" class="border-2 border-slate-900">
+                    <div class="ps-title">KRR ENGINEERING PVT LTD — JOB CARD FOR WELDERS</div>
+                    <div class="ps-meta">
+                        <div>WELDER NAME : <span id="print-welder-name" class="font-extrabold">ALL WELDERS</span></div>
+                        <div>WELDER NO : <span id="print-welder-no" class="font-mono font-extrabold">-</span></div>
+                        <div>MONTH : <span id="print-month" class="font-extrabold">ALL</span></div>
+                        <div>PRINTED : <span id="print-on" class="font-mono font-extrabold">-</span></div>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="ps-table w-full text-left border-collapse text-xs" style="min-width:1600px">
+                            <colgroup>
+                                <col style="width:4.6%"><col style="width:5.6%"><col style="width:4.2%"><col style="width:5.2%"><col style="width:6%">
+                                <col style="width:3.2%"><col style="width:4.2%"><col style="width:3.2%"><col style="width:3.6%"><col style="width:2.4%">
+                                <col style="width:3.2%"><col style="width:5.2%"><col style="width:5.2%"><col style="width:4.8%"><col style="width:5.2%">
+                                <col style="width:4.8%"><col style="width:4.8%"><col style="width:4.2%"><col style="width:4.8%"><col style="width:3%"><col style="width:3%"><col style="width:3%"><col style="width:3%"><col style="width:4.8%"><col style="width:4.8%"><col style="width:6%">
+                            </colgroup>
+                            <thead>
+                                <tr class="text-slate-900 font-extrabold">
+                                    <th class="py-2 px-1.5">DATE</th>
+                                    <th class="py-2 px-1.5">WELDER NAME</th>
+                                    <th class="py-2 px-1.5">WELDER NO</th>
+                                    <th class="py-2 px-1.5">WO MSN NO</th>
+                                    <th class="py-2 px-1.5">MATERIAL GRADE</th>
+                                    <th class="py-2 px-1.5">JOINT NO</th>
+                                    <th class="py-2 px-1.5">PROCESS</th>
+                                    <th class="py-2 px-1.5 text-right">ID</th>
+                                    <th class="py-2 px-1.5 text-right">THK</th>
+                                    <th class="py-2 px-1.5 text-center">QTY</th>
+                                    <th class="py-2 px-1.5 text-center">WELD PASS</th>
+                                    <th class="py-2 px-1.5 text-right">RUNING LENGTH</th>
+                                    <th class="py-2 px-1.5">PRO.ENGG NAME</th>
+                                    <th class="py-2 px-1.5">QC.WELD ENGG</th>
+                                    <th class="py-2 px-1.5">REMARKS</th>
+                                    <th class="py-2 px-1.5 text-center ps-rt">START TIME</th>
+                                    <th class="py-2 px-1.5 text-center ps-rt">END TIME</th>
+                                    <th class="py-2 px-1.5 text-center ps-rt">DURATION</th>
+                                    <th class="py-2 px-1.5 text-center ps-rt">RT STATUS</th>
+                                    <th class="py-2 px-1.5 text-center ps-rt">RT1</th>
+                                    <th class="py-2 px-1.5 text-center ps-rt">RT2</th>
+                                    <th class="py-2 px-1.5 text-center ps-rt">RT3</th>
+                                    <th class="py-2 px-1.5 text-center ps-rt">RT4</th>
+                                    <th class="py-2 px-1.5 text-center ps-rt">RT REPORT NO</th>
+                                    <th class="py-2 px-1.5 text-center ps-rt">RT DATE</th>
+                                    <th class="py-2 px-1.5 text-center ps-gal">GALLON</th>
+                                </tr>
+                            </thead>
+                            <tbody id="print-sheet-tbody"></tbody>
+                            <tfoot>
+                                <tr class="bg-slate-100 font-extrabold" style="border-top:2px solid #0f172a">
+                                    <td colspan="9" class="py-2 px-3 text-right" style="background:#e2e8f0">TOTAL</td>
+                                    <td id="print-total-qty" class="py-2 px-1.5 text-center font-mono" style="background:#e2e8f0">0</td>
+                                    <td id="print-total-passes" class="py-2 px-1.5 text-center font-mono" style="background:#e2e8f0">0</td>
+                                    <td id="print-total-length" class="py-2 px-1.5 text-right font-mono" style="background:#d1fae5;color:#065f46">0.00</td>
+                                    <td colspan="14" class="py-2 px-2 font-normal text-slate-600" style="background:#e2e8f0">Formula: =(ID + THK*2)*π*Passes</td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                    <div class="ps-sign">
+                        <div>PREPARED BY (WELDER)</div>
+                        <div>VERIFIED BY (PRO. ENGG)</div>
+                        <div>APPROVED BY (QC. WELD ENGG)</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="app-footer py-4 mt-8 no-print">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-500 gap-2">
+            <p class="font-semibold text-slate-700">KRR ENGINEERING PVT LTD — Welder Job Card Management System</p>
+            <p>Running Length: <code class="bg-slate-100 px-1.5 py-0.5 rounded font-mono text-slate-800">= (ID + THK * 2) * π * PASSES</code></p>
+        </div>
+    </footer>
+
+    <!-- Application logic -->
+    <script src="script.js"></script>
+
+
+    <div class="panel p-5 space-y-4">
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-slate-200 pb-3">
+        <div>
+            <h3 class="text-sm font-extrabold uppercase tracking-wider text-slate-800">Cloud API Storage & Notification Emails</h3>
+            <p class="text-xs text-slate-500">Connect your backend/Apps Script API and save your two new email IDs.</p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="syncWithApi('pull')" class="weld-btn bg-sky-600 text-white text-xs font-bold px-3 py-2 rounded-xl">Pull API</button>
+            <button type="button" onclick="syncWithApi('push')" class="weld-btn bg-slate-800 text-white text-xs font-bold px-3 py-2 rounded-xl">Push API</button>
+            <button type="button" onclick="emailReportSummary()" class="weld-btn bg-amber-500 text-slate-900 text-xs font-extrabold px-3 py-2 rounded-xl">Email Report</button>
+        </div>
+    </div>
+    <form onsubmit="saveApiAndEmailSettings(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="sm:col-span-2">
+            <label for="cfg-api-endpoint" class="block text-xs font-bold uppercase text-slate-600 mb-1">API Endpoint URL</label>
+            <input type="url" id="cfg-api-endpoint" placeholder="https://your-api.example.com/welder-jobs"
+                class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-sm">
+        </div>
+        <div>
+            <label for="cfg-api-key" class="block text-xs font-bold uppercase text-slate-600 mb-1">API Key / Bearer Token</label>
+            <input type="password" id="cfg-api-key" placeholder="Optional token"
+                class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-sm font-mono">
+        </div>
+        <div class="flex items-end">
+            <label class="inline-flex items-center gap-2 text-xs font-bold text-slate-700 pb-2">
+                <input type="checkbox" id="cfg-api-autosync" class="rounded border-slate-300">
+                <span>Auto-sync on save</span>
+            </label>
+        </div>
+        <div>
+            <label for="cfg-email-primary" class="block text-xs font-bold uppercase text-slate-600 mb-1">New Email ID #1 (Primary)</label>
+            <input type="email" id="cfg-email-primary" placeholder="qc1@company.com"
+                class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-sm">
+        </div>
+        <div>
+            <label for="cfg-email-secondary" class="block text-xs font-bold uppercase text-slate-600 mb-1">New Email ID #2 (Backup)</label>
+            <input type="email" id="cfg-email-secondary" placeholder="qc2@company.com"
+                class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-sm">
+        </div>
+        <div class="sm:col-span-2 flex items-end justify-end">
+            <button type="submit" class="weld-btn bg-emerald-600 text-white text-xs font-extrabold px-5 py-2.5 rounded-xl">Save API & Emails</button>
+        </div>
+    </form>
+</div>
+</body>
+</html>
